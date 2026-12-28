@@ -1,0 +1,25 @@
+{
+  "version": 2,
+  "dgSpecHash": "MAg2jcVxcK4=",
+  "success": true,
+  "projectFilePath": "/Users/nareshpakalapati/Desktop/DocuBeacon/DocuBeacon.Api/DocuBeacon.Api.csproj",
+  "expectedPackageFiles": [
+    "/Users/nareshpakalapati/.nuget/packages/microsoft.aspnetcore.openapi/8.0.34/microsoft.aspnetcore.openapi.8.0.34.nupkg.sha512",
+    "/Users/nareshpakalapati/.nuget/packages/microsoft.extensions.ai/11.1.0/microsoft.extensions.ai.11.1.0.nupkg.sha512",
+    "/Users/nareshpakalapati/.nuget/packages/microsoft.extensions.ai.abstractions/11.1.0/microsoft.extensions.ai.abstractions.11.1.0.nupkg.sha512",
+    "/Users/nareshpakalapati/.nuget/packages/microsoft.extensions.apidescription.server/6.0.5/microsoft.extensions.apidescription.server.6.0.5.nupkg.sha512",
+    "/Users/nareshpakalapati/.nuget/packages/microsoft.extensions.caching.abstractions/11.0.1/microsoft.extensions.caching.abstractions.11.0.1.nupkg.sha512",
+    "/Users/nareshpakalapati/.nuget/packages/microsoft.extensions.dependencyinjection.abstractions/11.0.1/microsoft.extensions.dependencyinjection.abstractions.11.0.1.nupkg.sha512",
+    "/Users/nareshpakalapati/.nuget/packages/microsoft.extensions.logging.abstractions/11.0.1/microsoft.extensions.logging.abstractions.11.0.1.nupkg.sha512",
+    "/Users/nareshpakalapati/.nuget/packages/microsoft.extensions.primitives/11.0.1/microsoft.extensions.primitives.11.0.1.nupkg.sha512",
+    "/Users/nareshpakalapati/.nuget/packages/microsoft.openapi/1.6.31/microsoft.openapi.1.6.31.nupkg.sha512",
+    "/Users/nareshpakalapati/.nuget/packages/ollamasharp/5.5.7/ollamasharp.5.5.7.nupkg.sha512",
+    "/Users/nareshpakalapati/.nuget/packages/swashbuckle.aspnetcore/6.6.2/swashbuckle.aspnetcore.6.6.2.nupkg.sha512",
+    "/Users/nareshpakalapati/.nuget/packages/swashbuckle.aspnetcore.swagger/6.6.2/swashbuckle.aspnetcore.swagger.6.6.2.nupkg.sha512",
+    "/Users/nareshpakalapati/.nuget/packages/swashbuckle.aspnetcore.swaggergen/6.6.2/swashbuckle.aspnetcore.swaggergen.6.6.2.nupkg.sha512",
+    "/Users/nareshpakalapati/.nuget/packages/swashbuckle.aspnetcore.swaggerui/6.6.2/swashbuckle.aspnetcore.swaggerui.6.6.2.nupkg.sha512",
+    "/Users/nareshpakalapati/.nuget/packages/system.diagnostics.diagnosticsource/11.0.1/system.diagnostics.diagnosticsource.11.0.1.nupkg.sha512",
+    "/Users/nareshpakalapati/.nuget/packages/system.numerics.tensors/11.0.1/system.numerics.tensors.11.0.1.nupkg.sha512"
+  ],
+  "logs": []
+}
