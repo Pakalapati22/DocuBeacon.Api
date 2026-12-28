@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>DocuBeacon</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <aside class="library" aria-label="Documents">
+    <h1 class="brand">
+      <img src="favicon.svg" alt="" width="26" height="26">
+      DocuBeacon
+    </h1>
+
+    <label class="dropzone" id="dropzone">
+      <input type="file" id="file-input" accept=".pdf,application/pdf" multiple>
+      <span class="dropzone-title">Drop PDFs here</span>
+      <span class="dropzone-hint">or <u>choose files</u></span>
+    </label>
+
+    <ul class="uploads" id="uploads" aria-live="polite" aria-label="Uploads"></ul>
+
+    <div class="library-head">
+      <h2>Documents</h2>
+      <span id="document-total"></span>
+    </div>
+    <ul class="documents" id="documents"></ul>
+    <p class="library-empty" id="documents-empty" hidden></p>
+
+    <p class="library-note">Files stay on this computer and are cleared when the server stops.</p>
+  </aside>
+
+  <main class="conversation">
+    <div class="messages" id="messages" role="log" aria-label="Conversation" tabindex="0">
+      <section class="welcome" id="welcome">
+        <h2>Ask your documents a question</h2>
+        <p>Add a PDF, then ask about it. Each answer cites the page it came from, so you can check it.</p>
+      </section>
+    </div>
+
+    <form class="composer" id="composer">
+      <textarea id="question" rows="1" maxlength="2000" placeholder="Ask about your documents" aria-label="Question"></textarea>
+      <button type="submit" id="ask" disabled>Ask</button>
+    </form>
+  </main>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>

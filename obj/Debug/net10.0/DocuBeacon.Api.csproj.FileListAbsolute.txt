@@ -44,3 +44,15 @@
 /Users/nareshpakalapati/Desktop/DocuBeacon/DocuBeacon.Api/bin/Debug/net10.0/System.Diagnostics.DiagnosticSource.dll
 /Users/nareshpakalapati/Desktop/DocuBeacon/DocuBeacon.Api/bin/Debug/net10.0/System.Numerics.Tensors.dll
 /Users/nareshpakalapati/Desktop/DocuBeacon/DocuBeacon.Api/obj/Debug/net10.0/DocuBeacon.Api.sourcelink.json
+/Users/nareshpakalapati/Desktop/DocuBeacon/DocuBeacon.Api/bin/Debug/net10.0/DocuBeacon.Api.staticwebassets.runtime.json
+/Users/nareshpakalapati/Desktop/DocuBeacon/DocuBeacon.Api/bin/Debug/net10.0/UglyToad.PdfPig.Core.dll
+/Users/nareshpakalapati/Desktop/DocuBeacon/DocuBeacon.Api/bin/Debug/net10.0/UglyToad.PdfPig.DocumentLayoutAnalysis.dll
+/Users/nareshpakalapati/Desktop/DocuBeacon/DocuBeacon.Api/bin/Debug/net10.0/UglyToad.PdfPig.Fonts.dll
+/Users/nareshpakalapati/Desktop/DocuBeacon/DocuBeacon.Api/bin/Debug/net10.0/UglyToad.PdfPig.Package.dll
+/Users/nareshpakalapati/Desktop/DocuBeacon/DocuBeacon.Api/bin/Debug/net10.0/UglyToad.PdfPig.Tokenization.dll
+/Users/nareshpakalapati/Desktop/DocuBeacon/DocuBeacon.Api/bin/Debug/net10.0/UglyToad.PdfPig.Tokens.dll
+/Users/nareshpakalapati/Desktop/DocuBeacon/DocuBeacon.Api/bin/Debug/net10.0/UglyToad.PdfPig.dll
+/Users/nareshpakalapati/Desktop/DocuBeacon/DocuBeacon.Api/obj/Debug/net10.0/compressed/pictlq2mly-{0}-jvgy6hx71l-jvgy6hx71l.gz
+/Users/nareshpakalapati/Desktop/DocuBeacon/DocuBeacon.Api/obj/Debug/net10.0/compressed/6rku7u4q86-{0}-n2swlh9wn2-n2swlh9wn2.gz
+/Users/nareshpakalapati/Desktop/DocuBeacon/DocuBeacon.Api/obj/Debug/net10.0/compressed/ln1whau3bu-{0}-p95tj4ov8p-p95tj4ov8p.gz
+/Users/nareshpakalapati/Desktop/DocuBeacon/DocuBeacon.Api/obj/Debug/net10.0/compressed/2kf5jen69k-{0}-cfoitfp3dh-cfoitfp3dh.gz

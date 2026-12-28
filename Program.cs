@@ -1,6 +1,8 @@
 using DocuBeacon.Api.Endpoints;
+using DocuBeacon.Api.Options;
 using DocuBeacon.Api.Services;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Options;
 using OllamaSharp;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -10,20 +12,42 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
+// Return errors as problem+json.
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ApiExceptionHandler>();
+
+// Settings come from appsettings.json. A missing or invalid value stops the app at startup.
+builder.Services.AddOptions<OllamaOptions>().BindConfiguration(OllamaOptions.SectionName).ValidateDataAnnotations().ValidateOnStart();
+builder.Services.AddOptions<RagOptions>().BindConfiguration(RagOptions.SectionName).ValidateDataAnnotations().ValidateOnStart();
+builder.Services.AddOptions<UploadOptions>().BindConfiguration(UploadOptions.SectionName).ValidateDataAnnotations().ValidateOnStart();
+
 // Register the local Ollama chat model as an IChatClient.
-builder.Services.AddSingleton<IChatClient>(
-    new OllamaApiClient(new Uri("http://localhost:11434"), "llama3.1"));
+builder.Services.AddSingleton<IChatClient>(services =>
+{
+    var ollama = services.GetRequiredService<IOptions<OllamaOptions>>().Value;
+    return CreateOllamaClient(ollama, ollama.ChatModel);
+});
 
 // Register the local Ollama embedding model.
-builder.Services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(
-    new OllamaApiClient(new Uri("http://localhost:11434"), "nomic-embed-text"));
+builder.Services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(services =>
+{
+    var ollama = services.GetRequiredService<IOptions<OllamaOptions>>().Value;
+    return CreateOllamaClient(ollama, ollama.EmbeddingModel);
+});
 
 // In-memory vector store: chunks with their embeddings.
 builder.Services.AddSingleton<VectorStore>();
 
+builder.Services.AddSingleton<PdfTextExtractor>();
+builder.Services.AddSingleton<PdfUploadValidator>();
+builder.Services.AddScoped<RagService>();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
+app.UseExceptionHandler();
+app.UseStatusCodePages(); // Gives errors without a body, such as 404, a problem+json body.
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -32,6 +56,20 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+// The web UI in wwwroot, served at "/".
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
 app.MapRagEndpoints();
 
 app.Run();
+
+static OllamaApiClient CreateOllamaClient(OllamaOptions options, string model)
+{
+    var http = new HttpClient
+    {
+        BaseAddress = options.Endpoint,
+        Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds),
+    };
+    return new OllamaApiClient(http, model);
+}
