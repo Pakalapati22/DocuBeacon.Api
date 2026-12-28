@@ -43,3 +43,4 @@
 /Users/nareshpakalapati/Desktop/DocuBeacon/DocuBeacon.Api/bin/Debug/net10.0/OllamaSharp.dll
 /Users/nareshpakalapati/Desktop/DocuBeacon/DocuBeacon.Api/bin/Debug/net10.0/System.Diagnostics.DiagnosticSource.dll
 /Users/nareshpakalapati/Desktop/DocuBeacon/DocuBeacon.Api/bin/Debug/net10.0/System.Numerics.Tensors.dll
+/Users/nareshpakalapati/Desktop/DocuBeacon/DocuBeacon.Api/obj/Debug/net10.0/DocuBeacon.Api.sourcelink.json
