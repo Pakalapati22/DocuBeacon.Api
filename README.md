@@ -25,7 +25,7 @@ dotnet run --launch-profile http
 
 The tests use fake models, so they don't need Ollama. The app does: start Ollama first with the desktop app or `ollama serve`.
 
-- Web UI: http://localhost:5190
+- Web UI: https://jubilant-eureka-449vvgwx75jc4rw-5190.app.github.dev
 - Swagger: http://localhost:5190/swagger
 
 ## Demo walkthrough
