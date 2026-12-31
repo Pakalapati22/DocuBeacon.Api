@@ -17,6 +17,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 
 // Settings come from appsettings.json. A missing or invalid value stops the app at startup.
+builder.Services.AddOptions<StorageOptions>().BindConfiguration(StorageOptions.SectionName).ValidateDataAnnotations().ValidateOnStart();
 builder.Services.AddOptions<OllamaOptions>().BindConfiguration(OllamaOptions.SectionName).ValidateDataAnnotations().ValidateOnStart();
 builder.Services.AddOptions<RagOptions>().BindConfiguration(RagOptions.SectionName).ValidateDataAnnotations().ValidateOnStart();
 builder.Services.AddOptions<UploadOptions>().BindConfiguration(UploadOptions.SectionName).ValidateDataAnnotations().ValidateOnStart();
@@ -35,14 +36,23 @@ builder.Services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(ser
     return CreateOllamaClient(ollama, ollama.EmbeddingModel);
 });
 
-// In-memory vector store: chunks with their embeddings.
-builder.Services.AddSingleton<VectorStore>();
+// SQLite vector store: chunks with their embeddings, in one file.
+builder.Services.AddSingleton(services =>
+{
+    var storage = services.GetRequiredService<IOptions<StorageOptions>>().Value;
+    var ollama = services.GetRequiredService<IOptions<OllamaOptions>>().Value;
+    var path = Path.Combine(builder.Environment.ContentRootPath, storage.DatabasePath);
+    return new VectorStore(path, ollama.EmbeddingModel);
+});
 
 builder.Services.AddSingleton<PdfTextExtractor>();
 builder.Services.AddSingleton<PdfUploadValidator>();
 builder.Services.AddScoped<RagService>();
 
 var app = builder.Build();
+
+// Open the database now, so that a problem with it stops the app at startup and not at the first request.
+app.Services.GetRequiredService<VectorStore>();
 
 // Configure the HTTP request pipeline.
 app.UseExceptionHandler();

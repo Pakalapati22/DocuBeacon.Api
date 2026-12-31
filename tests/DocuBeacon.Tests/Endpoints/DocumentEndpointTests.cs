@@ -37,6 +37,22 @@ public sealed class DocumentEndpointTests : IDisposable
     }
 
     [Fact]
+    public async Task Documents_are_still_there_after_a_restart()
+    {
+        using var database = new TempDatabase();
+        using (var firstRun = new DocuBeaconFactory(database.FilePath))
+        {
+            await firstRun.CreateClient().PostAsync("/documents/pdf",
+                DocuBeaconFactory.PdfForm(("handbook.pdf", TestPdf.Create("The vacation policy gives 25 days."))));
+        }
+
+        using var secondRun = new DocuBeaconFactory(database.FilePath);
+        var results = await secondRun.CreateClient().GetFromJsonAsync<JsonElement>("/search?q=vacation");
+
+        Assert.Equal("handbook.pdf", results[0].GetProperty("fileName").GetString());
+    }
+
+    [Fact]
     public async Task Rejects_a_file_that_is_not_a_pdf_even_when_renamed()
     {
         Assert.Equal(HttpStatusCode.UnsupportedMediaType, (await Upload(("notes.txt", TestPdf.Create("x")))).StatusCode);

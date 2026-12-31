@@ -12,11 +12,13 @@ public class RagService(
     VectorStore store,
     PdfTextExtractor pdfExtractor,
     PdfUploadValidator uploadValidator,
-    IOptions<RagOptions> options)
+    IOptions<RagOptions> options,
+    IOptions<OllamaOptions> ollamaOptions)
 {
     private const int EmbeddingPreviewLength = 5;
 
     private readonly RagOptions _options = options.Value;
+    private readonly OllamaOptions _ollama = ollamaOptions.Value;
 
     public async Task<string> ChatAsync(string message, CancellationToken cancellationToken)
     {
@@ -37,7 +39,7 @@ public class RagService(
     public async Task<IngestResponse> IngestTextAsync(string? text, CancellationToken cancellationToken)
     {
         RequireText(text, "text");
-        var pieces = Chunker.Split(text!, _options.ChunkSizeWords).Select(t => new ChunkText(t, Page: null)).ToList();
+        var pieces = Split(text!, page: null).ToList();
         var chunks = await EmbedChunksAsync(pieces, fileName: null, cancellationToken);
 
         store.AddRange(chunks);
@@ -61,9 +63,11 @@ public class RagService(
             embedded.Add((pdf, await EmbedChunksAsync(pdf.Pieces, pdf.FileName, cancellationToken)));
         }
 
+        var replaced = store.ReplaceFiles(
+            embedded.Select(e => (e.Pdf.FileName, (IReadOnlyCollection<DocumentChunk>)e.Chunks)));
         var results = embedded
-            .Select(e => new PdfFileResponse(
-                e.Pdf.FileName, e.Pdf.PageCount, e.Chunks.Count, Replaced: store.ReplaceFile(e.Pdf.FileName, e.Chunks)))
+            .Zip(replaced, (e, wasReplaced) => new PdfFileResponse(
+                e.Pdf.FileName, e.Pdf.PageCount, e.Chunks.Count, wasReplaced))
             .ToList();
         return new PdfIngestResponse(results, store.Count);
     }
@@ -74,7 +78,7 @@ public class RagService(
     public async Task<IReadOnlyList<SourceResponse>> SearchAsync(string question, CancellationToken cancellationToken)
     {
         RequireQuestion(question);
-        var queryEmbedding = await embedder.GenerateAsync(question, cancellationToken: cancellationToken);
+        var queryEmbedding = await embedder.GenerateAsync(_ollama.QueryPrefix + question, cancellationToken: cancellationToken);
         return store.Search(queryEmbedding.Vector, _options.TopK)
             .Select(r => new SourceResponse(r.Score, r.Chunk.Text, r.Chunk.FileName, r.Chunk.Page))
             .ToList();
@@ -115,7 +119,7 @@ public class RagService(
 
         // Chunk each page separately so that every chunk belongs to exactly one page.
         var pieces = content.Pages
-            .SelectMany(page => Chunker.Split(page.Text, _options.ChunkSizeWords).Select(t => new ChunkText(t, page.Number)))
+            .SelectMany(page => Split(page.Text, page.Number))
             .ToList();
         if (pieces.Count == 0)
         {
@@ -126,6 +130,9 @@ public class RagService(
         return new ParsedPdf(fileName, content.PageCount, pieces);
     }
 
+    private IEnumerable<ChunkText> Split(string text, int? page) =>
+        Chunker.Split(text, _options.ChunkSizeWords, _options.ChunkOverlapWords).Select(t => new ChunkText(t, page));
+
     private async Task<List<DocumentChunk>> EmbedChunksAsync(
         IReadOnlyList<ChunkText> pieces, string? fileName, CancellationToken cancellationToken)
     {
@@ -134,7 +141,9 @@ public class RagService(
 
         foreach (var batch in pieces.Chunk(_options.EmbeddingBatchSize))
         {
-            var embeddings = await embedder.GenerateAsync(batch.Select(p => p.Text), cancellationToken: cancellationToken);
+            // The label only guides the embedding. It is not part of the stored text.
+            var embeddings = await embedder.GenerateAsync(
+                batch.Select(p => _ollama.DocumentPrefix + p.Text), cancellationToken: cancellationToken);
             chunks.AddRange(batch.Zip(embeddings, (piece, embedding) =>
                 new DocumentChunk(piece.Text, embedding.Vector, documentId, fileName, piece.Page)));
         }

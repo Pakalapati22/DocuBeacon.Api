@@ -34,6 +34,7 @@ public sealed class FakeChatClient : IChatClient
 /// <summary>
 /// Stands in for the embedding model. Each dimension counts one topic word,
 /// so texts about the same topic get similar vectors.
+/// Records the texts it receives.
 /// </summary>
 public sealed class FakeEmbeddingGenerator : IEmbeddingGenerator<string, Embedding<float>>
 {
@@ -41,11 +42,15 @@ public sealed class FakeEmbeddingGenerator : IEmbeddingGenerator<string, Embeddi
 
     public Exception? Error { get; set; }
 
+    public List<string> Inputs { get; } = [];
+
     public Task<GeneratedEmbeddings<Embedding<float>>> GenerateAsync(
         IEnumerable<string> values, EmbeddingGenerationOptions? options = null, CancellationToken cancellationToken = default)
     {
+        var texts = values.ToList();
+        Inputs.AddRange(texts);
         return Error is null
-            ? Task.FromResult(new GeneratedEmbeddings<Embedding<float>>(values.Select(v => new Embedding<float>(Embed(v)))))
+            ? Task.FromResult(new GeneratedEmbeddings<Embedding<float>>(texts.Select(v => new Embedding<float>(Embed(v)))))
             : Task.FromException<GeneratedEmbeddings<Embedding<float>>>(Error);
     }
 

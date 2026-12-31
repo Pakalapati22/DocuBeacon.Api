@@ -1,11 +1,17 @@
 using DocuBeacon.Api.Models;
 using DocuBeacon.Api.Services;
+using DocuBeacon.Tests.Fixtures;
 
 namespace DocuBeacon.Tests.Services;
 
-public class VectorStoreTests
+public sealed class VectorStoreTests : IDisposable
 {
-    private readonly VectorStore _store = new();
+    private readonly TempDatabase _database = new();
+    private readonly VectorStore _store;
+
+    public VectorStoreTests() => _store = new VectorStore(_database.FilePath, "model-a");
+
+    public void Dispose() => _database.Dispose();
 
     [Fact]
     public void Search_ranks_chunks_by_cosine_similarity()
@@ -56,15 +62,66 @@ public class VectorStoreTests
     }
 
     [Fact]
-    public void ReplaceFile_swaps_only_the_chunks_of_that_file()
+    public void ReplaceFiles_swaps_only_the_chunks_of_that_file()
     {
         DocumentChunk Chunk(string text, string file) => new(text, new float[] { 1, 0 }, Guid.NewGuid(), file, Page: 1);
         _store.Add(new DocumentChunk("raw", new float[] { 1, 0 }));
 
-        Assert.False(_store.ReplaceFile("a.pdf", [Chunk("old", "a.pdf")]));
-        Assert.False(_store.ReplaceFile("b.pdf", [Chunk("other", "b.pdf")]));
-        Assert.True(_store.ReplaceFile("A.pdf", [Chunk("new", "A.pdf")]));
+        Assert.Equal([false, false],
+            _store.ReplaceFiles([("é.pdf", [Chunk("old", "é.pdf")]), ("b.pdf", [Chunk("other", "b.pdf")])]));
+        Assert.Equal([true], _store.ReplaceFiles([("É.pdf", [Chunk("new", "É.pdf")])]));
 
         Assert.Equal(["raw", "other", "new"], _store.Search(new float[] { 1, 0 }, topK: 10).Select(r => r.Chunk.Text));
+    }
+
+    [Fact]
+    public void ReplaceFiles_stores_nothing_when_one_file_fails()
+    {
+        DocumentChunk Chunk(string text) => new(text, new float[] { 1, 0 }, Guid.NewGuid(), "a.pdf", Page: 1);
+        _store.ReplaceFiles([("a.pdf", [Chunk("old")])]);
+
+        Assert.ThrowsAny<Exception>(() => _store.ReplaceFiles([("a.pdf", [Chunk("new")]), ("b.pdf", [Chunk(null!)])]));
+
+        Assert.Equal("old", _store.Search(new float[] { 1, 0 }, topK: 10).Single().Chunk.Text);
+    }
+
+    [Fact]
+    public void Chunks_are_unchanged_after_the_file_is_reopened()
+    {
+        var pdf = new DocumentChunk("naïve text", new float[] { 0.1f, -2.5f }, Guid.NewGuid(), "a.pdf", Page: 3);
+        _store.Add(pdf);
+        _store.Add(new DocumentChunk("raw", new float[] { -1, 0 }));
+
+        var reopened = new VectorStore(_database.FilePath, "model-a");
+
+        Assert.Equal(2, reopened.Count);
+        Assert.Equal([new DocumentSummary(pdf.DocumentId, "a.pdf", 1), new DocumentSummary(Guid.Empty, null, 1)],
+            reopened.ListDocuments());
+        var found = reopened.Search(new float[] { 0.1f, -2.5f }, topK: 1).Single().Chunk;
+        Assert.Equal(pdf with { Vector = found.Vector }, found);
+        Assert.Equal(pdf.Vector.ToArray(), found.Vector.ToArray());
+    }
+
+    [Fact]
+    public void Refuses_documents_that_were_embedded_with_another_model()
+    {
+        _ = new VectorStore(_database.FilePath, "model-b"); // Nothing is stored yet, so any model is fine.
+        _store.Add(new DocumentChunk("text", new float[] { 1, 0 }));
+
+        var error = Assert.Throws<InvalidOperationException>(() => new VectorStore(_database.FilePath, "model-b"));
+
+        Assert.Contains("model-a", error.Message);
+    }
+
+    [Fact]
+    public async Task Handles_reads_and_writes_at_the_same_time()
+    {
+        await Task.WhenAll(Enumerable.Range(0, 40).Select(i => Task.Run(() =>
+        {
+            _store.Add(new DocumentChunk($"chunk {i}", new float[] { 1, i }));
+            _store.Search(new float[] { 1, 0 }, topK: 3);
+        })));
+
+        Assert.Equal(40, _store.Count);
     }
 }

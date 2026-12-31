@@ -98,14 +98,24 @@ Question:  question → embedding model → VectorStore (closest chunks) → cha
 | Folder | Contents |
 | --- | --- |
 | `Endpoints/` | `RagEndpoints` maps the routes. `ApiExceptionHandler` turns failures into HTTP errors. |
-| `Services/` | `RagService` runs the pipeline. `PdfTextExtractor` reads text per page with PdfPig, `PdfUploadValidator` checks files, `Chunker` splits text, and `VectorStore` ranks chunks by cosine similarity. |
+| `Services/` | `RagService` runs the pipeline. `PdfTextExtractor` reads text per page with PdfPig, `PdfUploadValidator` checks files, `Chunker` splits text, and `VectorStore` keeps chunks in SQLite and ranks them by cosine similarity. |
 | `Models/` | Request, response and chunk records |
 | `Options/` | Typed settings, checked at startup |
 | `samples/` | A sample PDF for the demo |
 | `wwwroot/` | The web UI in plain HTML, CSS and JavaScript, with no build step |
 | `tests/DocuBeacon.Tests/` | xUnit tests, in `Services/` and `Endpoints/` folders that match the API. `Fixtures/` has the fake models and test helpers. |
 
-Pages are chunked separately, so each chunk belongs to exactly one page and its citation is exact. The vector store is in memory, so documents are gone when the app stops.
+Pages are chunked separately, so each chunk belongs to exactly one page and its citation is exact. Within a page, each chunk repeats the last 20 words of the one before, so a sentence cut at the end of one chunk can still be whole in the next.
+
+nomic-embed-text expects a label on every text, `search_document: ` or `search_query: `. The app adds them when it creates embeddings, and doesn't store them with the text. `/embed` sends the text as it is.
+
+## Stored documents
+
+Documents are saved in one SQLite file, `data/docubeacon.db`, and are still there after a restart. SQLite is part of the app, so there is nothing to install. Git ignores the `data/` folder. The PDFs themselves aren't kept, only their text and embeddings.
+
+- To remove all documents, stop the app and delete the file.
+- After changing the chunk or prefix settings, upload the documents again so that they use the new values.
+- Embeddings from different models can't be compared. If you change `Ollama:EmbeddingModel` while documents are stored, the app stops at startup and tells you to change it back or delete the file. Set the two prefixes to match the new model as well.
 
 ## Settings
 
@@ -113,11 +123,15 @@ Change these in `appsettings.json`, or with environment variables such as `Ollam
 
 | Setting | Default | Purpose |
 | --- | --- | --- |
+| `Storage:DatabasePath` | `data/docubeacon.db` | The SQLite file. A relative path starts at the app's folder |
 | `Ollama:Endpoint` | `http://localhost:11434` | Where Ollama runs |
 | `Ollama:ChatModel` | `llama3.1` | Model that writes answers |
 | `Ollama:EmbeddingModel` | `nomic-embed-text` | Model that creates embeddings |
+| `Ollama:DocumentPrefix` | `search_document: ` | Label added to stored text for the embedding model |
+| `Ollama:QueryPrefix` | `search_query: ` | Label added to questions for the embedding model |
 | `Ollama:TimeoutSeconds` | `300` | Longest wait for one Ollama call |
 | `Rag:ChunkSizeWords` | `100` | Words per chunk |
+| `Rag:ChunkOverlapWords` | `20` | Words repeated between neighbouring chunks. Must be less than the chunk size |
 | `Rag:TopK` | `3` | Chunks retrieved per question |
 | `Rag:EmbeddingBatchSize` | `16` | Chunks sent to Ollama per embedding call |
 | `Rag:MaxQuestionLength` | `2000` | Longest question, in characters |

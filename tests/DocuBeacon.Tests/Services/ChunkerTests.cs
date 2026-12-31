@@ -11,6 +11,30 @@ public class ChunkerTests
     }
 
     [Fact]
+    public void Each_chunk_repeats_the_end_of_the_one_before()
+    {
+        Assert.Equal(["a b c d", "c d e f", "e f g"], Chunker.Split("a b c d e f g", maxWords: 4, overlapWords: 2));
+    }
+
+    [Theory]
+    [InlineData("a", 1)]
+    [InlineData("a b c d", 1)]
+    [InlineData("a b c d e", 2)]
+    [InlineData("a b c d e f", 2)]
+    public void Overlap_never_adds_a_chunk_without_new_words(string text, int expectedChunks)
+    {
+        Assert.Equal(expectedChunks, Chunker.Split(text, maxWords: 4, overlapWords: 2).Count);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(4)]
+    public void Rejects_an_overlap_that_is_negative_or_as_long_as_a_chunk(int overlapWords)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => Chunker.Split("one two", maxWords: 4, overlapWords));
+    }
+
+    [Fact]
     public void Text_at_exactly_the_limit_is_one_chunk()
     {
         Assert.Equal(["one two three"], Chunker.Split("one two three", maxWords: 3));

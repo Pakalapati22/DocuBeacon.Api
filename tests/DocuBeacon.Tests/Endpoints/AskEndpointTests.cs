@@ -43,6 +43,17 @@ public sealed class AskEndpointTests : IDisposable
     }
 
     [Fact]
+    public async Task Labels_stored_text_and_questions_for_the_embedding_model()
+    {
+        await AddText("The vacation policy gives 25 days.");
+
+        var results = await _client.GetFromJsonAsync<JsonElement>("/search?q=vacation");
+
+        Assert.Equal(["search_document: The vacation policy gives 25 days.", "search_query: vacation"], _factory.Embedder.Inputs);
+        Assert.Equal("The vacation policy gives 25 days.", results[0].GetProperty("text").GetString());
+    }
+
+    [Fact]
     public async Task Raw_text_sources_keep_the_original_response_shape()
     {
         await AddText("The vacation policy gives 25 days.");

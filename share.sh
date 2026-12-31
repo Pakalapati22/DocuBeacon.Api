@@ -6,7 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-port="${PORT:-5290}" # Not 5190, so a shared copy never exposes documents loaded in your own copy.
+port="${PORT:-5290}" # Not 5190, so your own copy can run at the same time.
 url="http://127.0.0.1:$port"
 ollama="${Ollama__Endpoint:-http://localhost:11434}"
 
@@ -31,10 +31,14 @@ curl -fsS -m 5 "$ollama/api/tags" >/dev/null 2>&1 || fail "Ollama is not running
 echo "Building..."
 dotnet build DocuBeacon.Api.csproj -c Release --nologo -v quiet
 
+# A temporary database, so a shared copy starts empty and never exposes your own documents.
+shared_data="$(mktemp -d)"
+export Storage__DatabasePath="$shared_data/docubeacon.db"
+
 # Production mode keeps Swagger and detailed errors off the shared link.
 ASPNETCORE_ENVIRONMENT=Production dotnet bin/Release/net10.0/DocuBeacon.Api.dll --urls "$url" &
 app=$!
-trap 'kill "$app" 2>/dev/null || true' EXIT
+trap 'kill "$app" 2>/dev/null || true; wait "$app" 2>/dev/null || true; rm -rf "$shared_data"' EXIT
 
 for _ in $(seq 30); do
   curl -fs -m 2 -o /dev/null "$url" && break
