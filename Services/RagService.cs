@@ -74,6 +74,14 @@ public class RagService(
 
     public IReadOnlyList<DocumentSummary> ListDocuments() => store.ListDocuments();
 
+    public void RemoveDocument(Guid id)
+    {
+        if (!store.RemoveDocument(id))
+        {
+            throw new RequestRejectedException(StatusCodes.Status404NotFound, "There is no document with this id.");
+        }
+    }
+
     /// <summary>Embeds the question and finds the closest chunks by cosine similarity.</summary>
     public async Task<IReadOnlyList<SourceResponse>> SearchAsync(string question, CancellationToken cancellationToken)
     {

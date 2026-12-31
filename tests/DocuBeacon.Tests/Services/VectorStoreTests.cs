@@ -75,6 +75,21 @@ public sealed class VectorStoreTests : IDisposable
     }
 
     [Fact]
+    public void RemoveDocument_erases_only_that_document()
+    {
+        var id = Guid.NewGuid();
+        _store.Add(new DocumentChunk("confidential one", new float[] { 1, 0 }, id, "a.pdf", Page: 1));
+        _store.Add(new DocumentChunk("confidential two", new float[] { 1, 0 }, id, "a.pdf", Page: 2));
+        _store.Add(new DocumentChunk("other", new float[] { 1, 0 }, Guid.NewGuid(), "b.pdf", Page: 1));
+
+        Assert.True(_store.RemoveDocument(id));
+        Assert.False(_store.RemoveDocument(id));
+
+        Assert.Equal("other", _store.Search(new float[] { 1, 0 }, topK: 10).Single().Chunk.Text);
+        Assert.DoesNotContain("confidential", File.ReadAllText(_database.FilePath, System.Text.Encoding.Latin1));
+    }
+
+    [Fact]
     public void ReplaceFiles_stores_nothing_when_one_file_fails()
     {
         DocumentChunk Chunk(string text) => new(text, new float[] { 1, 0 }, Guid.NewGuid(), "a.pdf", Page: 1);

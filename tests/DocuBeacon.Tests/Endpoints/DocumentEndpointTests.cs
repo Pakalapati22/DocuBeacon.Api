@@ -37,6 +37,19 @@ public sealed class DocumentEndpointTests : IDisposable
     }
 
     [Fact]
+    public async Task Removes_one_document_and_returns_404_when_it_is_gone()
+    {
+        await Upload(("a.pdf", TestPdf.Create("one")), ("b.pdf", TestPdf.Create("two")));
+        var documents = await _client.GetFromJsonAsync<JsonElement>("/documents");
+        var url = $"/documents/{documents[0].GetProperty("id").GetString()}";
+
+        Assert.Equal(HttpStatusCode.NoContent, (await _client.DeleteAsync(url)).StatusCode);
+
+        Assert.Equal([("b.pdf", 1)], await ListDocuments());
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.DeleteAsync(url)).StatusCode);
+    }
+
+    [Fact]
     public async Task Documents_are_still_there_after_a_restart()
     {
         using var database = new TempDatabase();
@@ -118,6 +131,15 @@ public sealed class DocumentEndpointTests : IDisposable
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(mediaType, response.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/app.js")]
+    [InlineData("/styles.css")]
+    public async Task Browsers_check_for_a_newer_version_of_the_ui(string path)
+    {
+        Assert.True((await _client.GetAsync(path)).Headers.CacheControl?.NoCache);
     }
 
     private Task<HttpResponseMessage> Upload(params (string Name, byte[] Bytes)[] files) =>

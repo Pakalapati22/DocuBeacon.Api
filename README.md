@@ -34,6 +34,7 @@ The tests use fake models, so they don't need Ollama. The app does: start Ollama
 2. Ask a question that the PDF answers. For the sample, try "When is firearm season in Kansas?" or "Do I need hunter education?" The first answer can be slow while Ollama loads the model.
 3. Click a highlighted number in the answer. The matching source opens and shows the file name, page, score and the text the model read.
 4. Ask about something the PDF doesn't cover. The model is told to say that it doesn't know.
+5. Click the × next to a document and confirm to remove it. New answers no longer use it.
 
 Each new question is added below the last one, with its own sources:
 
@@ -67,6 +68,7 @@ To upload several files at once, repeat `-F "files=@..."`.
 | POST | `/documents/pdf` | Multipart form with one or more PDF files | `{ files: [{ fileName, pages, chunksStored, replaced }], totalChunks }` |
 | POST | `/documents` | JSON `{ "text": "..." }` | `{ chunksStored, totalChunks }` |
 | GET | `/documents` | | `[{ id, fileName, chunks }]` |
+| DELETE | `/documents/{id}` | An `id` from `GET /documents` | Nothing (204) |
 | GET | `/ask` | `q` | `{ answer, sources: [{ score, text }] }` |
 | GET | `/search` | `q` | `[{ score, text }]` |
 | GET | `/chat` | `q` | The model's reply as plain text, without using documents |
@@ -81,6 +83,7 @@ Errors are returned as [problem+json](https://www.rfc-editor.org/rfc/rfc9457), w
 | Status | Meaning |
 | --- | --- |
 | 400 | Missing, blank or too long input, an empty file, or too many files |
+| 404 | There is no document with that id |
 | 413 | A file or the whole upload is too large |
 | 415 | A file is not a PDF |
 | 422 | The PDF is damaged, password protected, or has no text (a scan) |
@@ -113,7 +116,7 @@ nomic-embed-text expects a label on every text, `search_document: ` or `search_q
 
 Documents are saved in one SQLite file, `data/docubeacon.db`, and are still there after a restart. SQLite is part of the app, so there is nothing to install. Git ignores the `data/` folder. The PDFs themselves aren't kept, only their text and embeddings.
 
-- To remove all documents, stop the app and delete the file.
+- To remove one document, click the × next to it on the page. To remove all of them, stop the app and delete the file.
 - After changing the chunk or prefix settings, upload the documents again so that they use the new values.
 - Embeddings from different models can't be compared. If you change `Ollama:EmbeddingModel` while documents are stored, the app stops at startup and tells you to change it back or delete the file. Set the two prefixes to match the new model as well.
 

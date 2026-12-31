@@ -68,7 +68,12 @@ app.UseHttpsRedirection();
 
 // The web UI in wwwroot, served at "/".
 app.UseDefaultFiles();
-app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    // Without this, browsers may keep using an old app.js or styles.css after an update. They still cache
+    // the files, but check for a newer version each time.
+    OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = "no-cache",
+});
 
 app.MapRagEndpoints();
 

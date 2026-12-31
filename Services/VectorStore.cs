@@ -110,6 +110,17 @@ public class VectorStore
         return documents;
     }
 
+    /// <summary>Removes a document with all its chunks. Returns false when there is no document with this id.</summary>
+    public bool RemoveDocument(Guid documentId)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        // By default SQLite may leave deleted text readable in the file. secure_delete overwrites it.
+        command.CommandText = "PRAGMA secure_delete = ON; DELETE FROM chunks WHERE document_id = $documentId";
+        command.Parameters.AddWithValue("$documentId", documentId);
+        return command.ExecuteNonQuery() > 0;
+    }
+
     public List<(DocumentChunk Chunk, float Score)> Search(ReadOnlyMemory<float> query, int topK)
     {
         using var connection = Open();

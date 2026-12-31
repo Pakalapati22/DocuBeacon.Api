@@ -21,6 +21,12 @@ public static class RagEndpoints
         app.MapPost("/documents", (DocumentRequest request, RagService rag, CancellationToken ct) =>
             rag.IngestTextAsync(request.Text, ct));
 
+        app.MapDelete("/documents/{id:guid}", (Guid id, RagService rag) =>
+        {
+            rag.RemoveDocument(id);
+            return TypedResults.NoContent();
+        });
+
         // Antiforgery is off because the API has no cookies or sign-in for a forged request to abuse.
         app.MapPost("/documents/pdf", (IFormFileCollection files, RagService rag, CancellationToken ct) =>
                 rag.IngestPdfsAsync(files, ct))

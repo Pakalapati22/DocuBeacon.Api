@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("DocuBeacon.Api")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+437a2a5e6c9d0d39c7bf7d8f6153a09ae078a755")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+ec31d9277421a2ce7f3d5635f0b521a70426869a")]
 [assembly: System.Reflection.AssemblyProductAttribute("DocuBeacon.Api")]
 [assembly: System.Reflection.AssemblyTitleAttribute("DocuBeacon.Api")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

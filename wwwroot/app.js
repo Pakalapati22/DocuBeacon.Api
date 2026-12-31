@@ -16,6 +16,13 @@ function el(tag, className = "", text = "") {
   return node;
 }
 
+function button(className, text, onClick) {
+  const node = el("button", className, text);
+  node.type = "button";
+  node.addEventListener("click", onClick);
+  return node;
+}
+
 const plural = (count, noun) => `${count} ${noun}${count === 1 ? "" : "s"}`;
 
 function errorMessage(status, body) {
@@ -28,17 +35,19 @@ function errorMessage(status, body) {
   return `Something went wrong (error ${status}). Try again.`;
 }
 
-async function getJson(url) {
+async function send(url, options) {
   let response;
   try {
-    response = await fetch(url);
+    response = await fetch(url, options);
   } catch {
     throw new Error(OFFLINE);
   }
   const body = await response.text();
-  if (!response.ok) throw new Error(errorMessage(response.status, body));
-  return JSON.parse(body);
+  if (!response.ok) throw Object.assign(new Error(errorMessage(response.status, body)), { status: response.status });
+  return body;
 }
+
+const getJson = async (url) => JSON.parse(await send(url));
 
 /* Documents */
 
@@ -47,13 +56,7 @@ async function refreshDocuments() {
   const empty = $("documents-empty");
   try {
     const documents = await getJson("/documents");
-    list.replaceChildren(...documents.map((doc) => {
-      const row = el("li");
-      row.append(
-        el("span", "document-name", doc.fileName ?? "Text added through the API"),
-        el("span", "document-chunks", plural(doc.chunks, "chunk")));
-      return row;
-    }));
+    list.replaceChildren(...documents.map(documentRow));
     $("document-total").textContent = documents.length || "";
     empty.textContent = "Nothing here yet.";
     empty.hidden = documents.length > 0;
@@ -61,6 +64,48 @@ async function refreshDocuments() {
     empty.textContent = error.message;
     empty.hidden = false;
   }
+}
+
+function documentRow(doc) {
+  const name = doc.fileName ?? "Text added through the API";
+  const row = el("li");
+  const remove = button("dismiss", "×", () => confirmRemoval(row, doc, name));
+  remove.title = "Remove";
+  remove.setAttribute("aria-label", `Remove ${name}`);
+  row.append(el("span", "document-name", name), el("span", "document-chunks", plural(doc.chunks, "chunk")), remove);
+  return row;
+}
+
+/** Asks inside the row before removing, because the only way back is to upload the file again. */
+function confirmRemoval(row, doc, name) {
+  const original = [...row.childNodes];
+  const message = el("p", "", `Remove ${name}?`);
+  message.setAttribute("role", "status");
+  const remove = button("remove", "Remove", async () => {
+    remove.disabled = true;
+    try {
+      await send(`/documents/${doc.id}`, { method: "DELETE" });
+    } catch (error) {
+      // 404 means that it's already gone, for example removed in another tab.
+      if (error.status !== 404) {
+        message.textContent = error.message;
+        remove.disabled = false;
+        return;
+      }
+    }
+    await refreshDocuments();
+    fileInput.focus({ preventScroll: true }); // The focused button is gone, so keep keyboard users in this panel.
+  });
+  const cancel = button("", "Cancel", () => {
+    row.classList.remove("confirming");
+    row.replaceChildren(...original);
+    row.querySelector(".dismiss").focus();
+  });
+  const actions = el("div", "confirm-actions");
+  actions.append(remove, cancel);
+  row.classList.add("confirming");
+  row.replaceChildren(message, actions);
+  cancel.focus();
 }
 
 /* Uploads: one request per file, one at a time, so each file gets its own progress and result. */
@@ -98,10 +143,8 @@ async function processUploads() {
     } catch (error) {
       upload.item.classList.add("failed");
       upload.status.textContent = error.message;
-      const dismiss = el("button", "dismiss", "×");
-      dismiss.type = "button";
+      const dismiss = button("dismiss", "×", () => upload.item.remove());
       dismiss.setAttribute("aria-label", `Dismiss ${upload.file.name}`);
-      dismiss.addEventListener("click", () => upload.item.remove());
       upload.top.append(dismiss);
     }
     upload.bar.remove();

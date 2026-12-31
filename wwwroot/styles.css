@@ -183,7 +183,19 @@ button { cursor: pointer; }
   font-size: 0.875rem;
   border-bottom: 1px solid var(--line);
 }
-.document-name { min-width: 0; overflow-wrap: anywhere; }
+.documents li.confirming { display: block; }
+.confirming p { overflow-wrap: anywhere; }
+.confirm-actions { display: flex; gap: 8px; margin-top: 8px; }
+.confirm-actions button {
+  padding: 3px 12px;
+  font-weight: 600;
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.confirm-actions .remove { color: var(--danger); background: var(--danger-surface); border-color: transparent; }
+.confirm-actions button:disabled { opacity: 0.6; cursor: default; }
+.document-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .document-chunks { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 .library-empty { margin-top: -8px; font-size: 0.875rem; color: var(--muted); }
